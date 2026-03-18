@@ -1,0 +1,233 @@
+import fs from 'node:fs';
+import path from 'node:path';
+import { Request, Response } from 'express';
+import { validationResult } from 'express-validator';
+import PDFDocument from 'pdfkit';
+import { v4 as uuidv4 } from 'uuid';
+import { CaseModel, CaseStatus } from '../models/Case.model.js';
+import { buildTemplate, sendEmail } from '../services/email.service.js';
+import { fetchEtherscanTrace } from '../services/etherscan.service.js';
+import { AuthRequest } from '../middleware/auth.js';
+
+const makeCaseId = (): string => `TG-${new Date().getFullYear()}-${uuidv4().slice(0, 8).toUpperCase()}`;
+
+const writeCasePdf = async (report: {
+  caseId: string;
+  fullName: string;
+  userEmail: string;
+  fraudType: string;
+  amount: number;
+  currency: string;
+  details: string;
+  walletAddress?: string;
+  txHash?: string;
+}): Promise<string> => {
+  const reportsDir = path.resolve(process.cwd(), 'reports');
+  if (!fs.existsSync(reportsDir)) fs.mkdirSync(reportsDir, { recursive: true });
+
+  const filePath = path.resolve(reportsDir, `${report.caseId}.pdf`);
+  const doc = new PDFDocument({ margin: 40 });
+  const stream = fs.createWriteStream(filePath);
+  doc.pipe(stream);
+  doc.fontSize(20).text('TraceGuard Fraud Report', { underline: true });
+  doc.moveDown();
+  doc.fontSize(12).text(`Case ID: ${report.caseId}`);
+  doc.text(`Full Name: ${report.fullName}`);
+  doc.text(`Email: ${report.userEmail}`);
+  doc.text(`Fraud Type: ${report.fraudType}`);
+  doc.text(`Amount: ${report.amount} ${report.currency}`);
+  if (report.walletAddress) doc.text(`Wallet: ${report.walletAddress}`);
+  if (report.txHash) doc.text(`Tx Hash: ${report.txHash}`);
+  doc.moveDown();
+  doc.text('Incident Details:', { underline: true });
+  doc.text(report.details);
+  doc.moveDown();
+  doc.text(
+    'Declaration: All technical tracing actions are permission-based and only initiated after explicit victim consent and legal clearance from relevant authorities.',
+    { italic: true }
+  );
+  doc.end();
+
+  await new Promise<void>((resolve, reject) => {
+    stream.on('finish', () => resolve());
+    stream.on('error', reject);
+  });
+
+  return filePath;
+};
+
+export const submitCase = async (req: Request, res: Response): Promise<void> => {
+  const errors = validationResult(req);
+  if (!errors.isEmpty()) {
+    res.status(400).json({ message: 'Validation error', errors: errors.array() });
+    return;
+  }
+
+  const files = (req.files as Express.Multer.File[] | undefined) ?? [];
+  const {
+    userEmail,
+    fullName,
+    phone,
+    fraudType,
+    incidentDate,
+    amount,
+    currency,
+    platform,
+    walletAddress,
+    txHash,
+    details,
+    permissionsGranted,
+    authoritiesNotified,
+  } = req.body as Record<string, string>;
+
+  const parsedPermissionsGranted = permissionsGranted === 'true';
+  if (!parsedPermissionsGranted) {
+    res.status(400).json({ message: 'Explicit permission is required to proceed.' });
+    return;
+  }
+
+  const caseId = makeCaseId();
+  const caseDoc = await CaseModel.create({
+    caseId,
+    userEmail: userEmail.toLowerCase(),
+    fullName,
+    phone,
+    fraudType,
+    incidentDate: incidentDate ? new Date(incidentDate) : undefined,
+    amount: Number(amount),
+    currency: currency || 'USD',
+    platform,
+    walletAddress,
+    txHash,
+    details,
+    evidenceFiles: files.map((f) => `/uploads/${path.basename(f.path)}`),
+    status: 'Submitted',
+    timeline: [
+      {
+        status: 'Submitted',
+        note: 'Case submitted. Awaiting secure review by TraceGuard triage team.',
+        date: new Date(),
+      },
+    ],
+    permissionsGranted: parsedPermissionsGranted,
+    authoritiesNotified: authoritiesNotified
+      ? authoritiesNotified
+          .split(',')
+          .map((a) => a.trim())
+          .filter(Boolean)
+      : [],
+  });
+
+  const pdfPath = await writeCasePdf({
+    caseId,
+    fullName,
+    userEmail,
+    fraudType,
+    amount: Number(amount),
+    currency: currency || 'USD',
+    details,
+    walletAddress,
+    txHash,
+  });
+
+  await sendEmail(
+    userEmail,
+    `TraceGuard Case Submitted: ${caseId}`,
+    buildTemplate(
+      'Your case has been submitted',
+      `Your case <b>${caseId}</b> has been securely recorded. We will coordinate only permission-based, legal tracing steps with relevant authorities. Report PDF generated: ${path.basename(pdfPath)}.`
+    )
+  );
+
+  res.status(201).json({ message: 'Case submitted successfully', data: caseDoc });
+};
+
+export const getCasePublic = async (req: Request, res: Response): Promise<void> => {
+  const { caseId } = req.params;
+  const email = String(req.query.email ?? '').toLowerCase();
+  const found = await CaseModel.findOne({ caseId: caseId.toUpperCase(), userEmail: email });
+  if (!found) {
+    res.status(404).json({ message: 'Case not found' });
+    return;
+  }
+  res.json({ data: found });
+};
+
+export const getCaseSecure = async (req: AuthRequest, res: Response): Promise<void> => {
+  const { caseId } = req.params;
+  const found = await CaseModel.findOne({ caseId: caseId.toUpperCase() });
+  if (!found) {
+    res.status(404).json({ message: 'Case not found' });
+    return;
+  }
+
+  if (req.user?.role !== 'admin' && found.userEmail !== req.user?.email) {
+    res.status(403).json({ message: 'Not authorized for this case' });
+    return;
+  }
+
+  let trace = null;
+  if (found.walletAddress) {
+    trace = await fetchEtherscanTrace(found.walletAddress);
+  }
+
+  res.json({ data: found, trace });
+};
+
+export const listCases = async (_req: Request, res: Response): Promise<void> => {
+  const cases = await CaseModel.find().sort({ createdAt: -1 }).limit(500);
+  res.json({ data: cases });
+};
+
+export const updateCase = async (req: Request, res: Response): Promise<void> => {
+  const { id } = req.params;
+  const update = req.body as Partial<Record<string, unknown>>;
+  const found = await CaseModel.findByIdAndUpdate(id, update, { new: true });
+  if (!found) {
+    res.status(404).json({ message: 'Case not found' });
+    return;
+  }
+  res.json({ message: 'Case updated', data: found });
+};
+
+export const updateCaseStatus = async (req: Request, res: Response): Promise<void> => {
+  const { id } = req.params;
+  const { status, note } = req.body as { status: CaseStatus; note?: string };
+
+  const found = await CaseModel.findById(id);
+  if (!found) {
+    res.status(404).json({ message: 'Case not found' });
+    return;
+  }
+
+  found.status = status;
+  found.timeline.push({
+    status,
+    note: note ?? `Status moved to ${status}`,
+    date: new Date(),
+  });
+  if (note) found.adminNotes = note;
+
+  await found.save();
+
+  await sendEmail(
+    found.userEmail,
+    `TraceGuard Case Update: ${found.caseId}`,
+    buildTemplate(
+      'Case status updated',
+      `Your case <b>${found.caseId}</b> is now <b>${status}</b>. ${note ? `Note: ${note}.` : ''} All tracing actions remain permission-based and coordinated with authorities.`
+    )
+  );
+
+  res.json({ message: 'Status updated', data: found });
+};
+
+export const deleteCase = async (req: Request, res: Response): Promise<void> => {
+  const { id } = req.params;
+  const deleted = await CaseModel.findByIdAndDelete(id);
+  if (!deleted) {
+    res.status(404).json({ message: 'Case not found' });
+    return;
+  }
+  res.json({ message: 'Case deleted' });
+};
