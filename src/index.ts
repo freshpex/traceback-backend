@@ -32,8 +32,8 @@ app.use(
         return;
       }
 
-      const normalized = origin.toLowerCase();
-      const explicitMatch = env.frontendOrigins.some((allowed) => allowed.toLowerCase() === normalized);
+      const normalized = origin.toLowerCase().replace(/\/+$/, '');
+      const explicitMatch = env.frontendOrigins.some((allowed) => allowed.toLowerCase().replace(/\/+$/, '') === normalized);
       const isVercelPreview = normalized.endsWith('.vercel.app');
 
       if (explicitMatch || isVercelPreview) {

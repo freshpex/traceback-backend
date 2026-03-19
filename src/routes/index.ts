@@ -9,7 +9,7 @@ import { authRateLimit } from '../middleware/rateLimit.js';
 export const apiRouter = Router();
 
 apiRouter.get('/health', (_req: Request, res: Response) => {
-  res.json({ status: 'ok', service: 'TraceGuard API', legal: 'Permission-based legal tracing only.' });
+  res.json({ status: 'ok', service: 'Payback API', legal: 'Permission-based legal tracing only.' });
 });
 
 apiRouter.post('/auth/admin/login', authRateLimit, body('email').isEmail(), body('password').isLength({ min: 8 }), adminLogin);

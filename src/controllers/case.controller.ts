@@ -5,6 +5,7 @@ import { validationResult } from 'express-validator';
 import PDFDocument from 'pdfkit';
 import { v4 as uuidv4 } from 'uuid';
 import { CaseModel, CaseStatus } from '../models/Case.model.js';
+import { env } from '../config/env.js';
 import { buildTemplate, sendEmail } from '../services/email.service.js';
 import { fetchEtherscanTrace } from '../services/etherscan.service.js';
 import { AuthRequest } from '../middleware/auth.js';
@@ -29,7 +30,7 @@ const writeCasePdf = async (report: {
   const doc = new PDFDocument({ margin: 40 });
   const stream = fs.createWriteStream(filePath);
   doc.pipe(stream);
-  doc.fontSize(20).text('TraceGuard Fraud Report', { underline: true });
+  doc.fontSize(20).text('Payback Fraud Report', { underline: true });
   doc.moveDown();
   doc.fontSize(12).text(`Case ID: ${report.caseId}`);
   doc.text(`Full Name: ${report.fullName}`);
@@ -126,12 +127,15 @@ export const submitCase = async (req: Request, res: Response): Promise<void> => 
     walletAddress,
     txHash,
     details,
-    evidenceFiles: files.map((f) => `/uploads/${path.basename(f.path)}`),
+    evidenceFiles: files.map((f) => {
+      const relativePath = `/uploads/${path.basename(f.path)}`;
+      return env.backendPublicUrl ? `${env.backendPublicUrl}${relativePath}` : relativePath;
+    }),
     status: 'Submitted',
     timeline: [
       {
         status: 'Submitted',
-        note: 'Case submitted. Awaiting secure review by TraceGuard triage team.',
+        note: 'Case submitted. Awaiting secure review by Payback triage team.',
         date: new Date(),
       },
     ],
@@ -158,7 +162,7 @@ export const submitCase = async (req: Request, res: Response): Promise<void> => 
 
   await sendEmail(
     userEmail,
-    `TraceGuard Case Submitted: ${caseId}`,
+    `Payback Case Submitted: ${caseId}`,
     buildTemplate(
       'Your case has been submitted',
       `Your case <b>${caseId}</b> has been securely recorded. We will coordinate only permission-based, legal tracing steps with relevant authorities. Report PDF generated: ${path.basename(pdfPath)}.`
@@ -238,7 +242,7 @@ export const updateCaseStatus = async (req: Request, res: Response): Promise<voi
 
   await sendEmail(
     found.userEmail,
-    `TraceGuard Case Update: ${found.caseId}`,
+    `Payback Case Update: ${found.caseId}`,
     buildTemplate(
       'Case status updated',
       `Your case <b>${found.caseId}</b> is now <b>${status}</b>. ${note ? `Note: ${note}.` : ''} All tracing actions remain permission-based and coordinated with authorities.`

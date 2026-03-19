@@ -17,7 +17,7 @@ export const env = {
   jwtExpiresIn: process.env.JWT_EXPIRES_IN ?? '7d',
   adminEmail: process.env.ADMIN_EMAIL as string,
   adminPassword: process.env.ADMIN_PASSWORD as string,
-  mailFrom: process.env.MAIL_FROM ?? 'no-reply@traceguard.com',
+  mailFrom: process.env.MAIL_FROM ?? 'no-reply@Payback.com',
   mailjetApiKey: process.env.MAILJET_API_KEY,
   mailjetApiSecret: process.env.MAILJET_API_SECRET,
   smtpHost: process.env.SMTP_HOST,
@@ -25,15 +25,17 @@ export const env = {
   smtpUser: process.env.SMTP_USER,
   smtpPass: process.env.SMTP_PASS,
   etherscanApiKey: process.env.ETHERSCAN_API_KEY,
+  backendPublicUrl: (process.env.BACKEND_PUBLIC_URL ?? '').trim().replace(/\/+$/, ''),
   frontendUrl: process.env.FRONTEND_URL ?? 'http://localhost:5173',
   frontendOrigins: Array.from(
     new Set([
       'http://localhost:5173',
       'http://localhost:4173',
       'https://traceguards.vercel.app',
+      'https://paybacks.vercel.app',
       ...(process.env.FRONTEND_URL ?? '')
         .split(',')
-        .map((origin) => origin.trim().replace(/^['\"]|['\"]$/g, ''))
+        .map((origin) => origin.trim().replace(/^['\"]|['\"]$/g, '').replace(/\/+$/, ''))
         .filter(Boolean),
     ])
   ),

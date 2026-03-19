@@ -26,6 +26,6 @@ export const exportCasesCsv = async (_req: Request, res: Response): Promise<void
   const csv = [header.join(','), ...rows.map((r: Array<string | number>) => r.map((v: string | number) => `"${String(v).replace(/"/g, '""')}"`).join(','))].join('\n');
 
   res.setHeader('Content-Type', 'text/csv');
-  res.setHeader('Content-Disposition', `attachment; filename="traceguard-cases-${Date.now()}.csv"`);
+  res.setHeader('Content-Disposition', `attachment; filename="Payback-cases-${Date.now()}.csv"`);
   res.send(csv);
 };
