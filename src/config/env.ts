@@ -17,7 +17,7 @@ export const env = {
   jwtExpiresIn: process.env.JWT_EXPIRES_IN ?? '7d',
   adminEmail: process.env.ADMIN_EMAIL as string,
   adminPassword: process.env.ADMIN_PASSWORD as string,
-  mailFrom: process.env.MAIL_FROM ?? 'no-reply@traceguard.example',
+  mailFrom: process.env.MAIL_FROM ?? 'no-reply@traceguard.com',
   mailjetApiKey: process.env.MAILJET_API_KEY,
   mailjetApiSecret: process.env.MAILJET_API_SECRET,
   smtpHost: process.env.SMTP_HOST,
@@ -26,5 +26,9 @@ export const env = {
   smtpPass: process.env.SMTP_PASS,
   etherscanApiKey: process.env.ETHERSCAN_API_KEY,
   frontendUrl: process.env.FRONTEND_URL ?? 'http://localhost:5173',
+  frontendOrigins: (process.env.FRONTEND_URL ?? 'http://localhost:5173')
+    .split(',')
+    .map((origin) => origin.trim())
+    .filter(Boolean),
   maxFileSizeMb: Number(process.env.MAX_FILE_SIZE_MB ?? 10),
 };

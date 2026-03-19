@@ -42,10 +42,12 @@ const writeCasePdf = async (report: {
   doc.text('Incident Details:', { underline: true });
   doc.text(report.details);
   doc.moveDown();
+  doc.font('Helvetica-Oblique');
   doc.text(
     'Declaration: All technical tracing actions are permission-based and only initiated after explicit victim consent and legal clearance from relevant authorities.',
-    { italic: true }
+    {}
   );
+  doc.font('Helvetica');
   doc.end();
 
   await new Promise<void>((resolve, reject) => {
@@ -143,7 +145,7 @@ export const submitCase = async (req: Request, res: Response): Promise<void> => 
 };
 
 export const getCasePublic = async (req: Request, res: Response): Promise<void> => {
-  const { caseId } = req.params;
+  const caseId = String(req.params.caseId ?? '');
   const email = String(req.query.email ?? '').toLowerCase();
   const found = await CaseModel.findOne({ caseId: caseId.toUpperCase(), userEmail: email });
   if (!found) {

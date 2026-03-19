@@ -10,7 +10,7 @@ export const traceAddress = async (req: Request, res: Response): Promise<void> =
   }
 
   try {
-    const { address } = req.params;
+    const address = String(req.params.address ?? '');
     const data = await fetchEtherscanTrace(address);
     res.json({ message: 'Trace fetched', data });
   } catch (error) {
