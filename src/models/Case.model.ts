@@ -14,6 +14,16 @@ export interface ICase {
   userEmail: string;
   fullName: string;
   phone?: string;
+  countryCode?: string;
+  city?: string;
+  timezone?: string;
+  locale?: string;
+  userAgent?: string;
+  ipAddress?: string;
+  geoLocation?: {
+    lat?: number;
+    lng?: number;
+  };
   fraudType: string;
   incidentDate?: Date;
   amount: number;
@@ -47,6 +57,16 @@ const caseSchema = new Schema<ICase>(
     userEmail: { type: String, required: true, lowercase: true, trim: true, index: true },
     fullName: { type: String, required: true, trim: true },
     phone: { type: String },
+    countryCode: { type: String },
+    city: { type: String },
+    timezone: { type: String },
+    locale: { type: String },
+    userAgent: { type: String },
+    ipAddress: { type: String },
+    geoLocation: {
+      lat: { type: Number },
+      lng: { type: Number },
+    },
     fraudType: { type: String, required: true },
     incidentDate: { type: Date },
     amount: { type: Number, required: true },

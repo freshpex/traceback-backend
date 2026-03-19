@@ -17,7 +17,7 @@ export const caseRouter = Router();
 
 caseRouter.post(
   '/report',
-  upload.array('evidenceFiles', 10),
+  upload.array('evidenceFiles', 3),
   body('userEmail').isEmail(),
   body('fullName').isLength({ min: 2, max: 120 }),
   body('fraudType').isLength({ min: 2, max: 120 }),

@@ -27,6 +27,6 @@ export const upload = multer({
   },
   limits: {
     fileSize: env.maxFileSizeMb * 1024 * 1024,
-    files: 10,
+    files: 3,
   },
 });

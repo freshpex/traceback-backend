@@ -70,6 +70,13 @@ export const submitCase = async (req: Request, res: Response): Promise<void> => 
     userEmail,
     fullName,
     phone,
+    countryCode,
+    city,
+    timezone,
+    locale,
+    userAgent,
+    geoLat,
+    geoLng,
     fraudType,
     incidentDate,
     amount,
@@ -89,11 +96,28 @@ export const submitCase = async (req: Request, res: Response): Promise<void> => 
   }
 
   const caseId = makeCaseId();
+  const xForwardedFor = req.headers['x-forwarded-for'];
+  const ipFromHeader = Array.isArray(xForwardedFor) ? xForwardedFor[0] : xForwardedFor;
+  const ipAddress = ipFromHeader?.split(',')[0]?.trim() || req.ip;
+
   const caseDoc = await CaseModel.create({
     caseId,
     userEmail: userEmail.toLowerCase(),
     fullName,
     phone,
+    countryCode,
+    city,
+    timezone,
+    locale,
+    userAgent: userAgent || req.get('user-agent'),
+    ipAddress,
+    geoLocation:
+      geoLat || geoLng
+        ? {
+            lat: geoLat ? Number(geoLat) : undefined,
+            lng: geoLng ? Number(geoLng) : undefined,
+          }
+        : undefined,
     fraudType,
     incidentDate: incidentDate ? new Date(incidentDate) : undefined,
     amount: Number(amount),
