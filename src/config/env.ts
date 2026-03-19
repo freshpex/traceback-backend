@@ -26,9 +26,16 @@ export const env = {
   smtpPass: process.env.SMTP_PASS,
   etherscanApiKey: process.env.ETHERSCAN_API_KEY,
   frontendUrl: process.env.FRONTEND_URL ?? 'http://localhost:5173',
-  frontendOrigins: (process.env.FRONTEND_URL ?? 'http://localhost:5173')
-    .split(',')
-    .map((origin) => origin.trim())
-    .filter(Boolean),
+  frontendOrigins: Array.from(
+    new Set([
+      'http://localhost:5173',
+      'http://localhost:4173',
+      'https://traceguards.vercel.app',
+      ...(process.env.FRONTEND_URL ?? '')
+        .split(',')
+        .map((origin) => origin.trim().replace(/^['\"]|['\"]$/g, ''))
+        .filter(Boolean),
+    ])
+  ),
   maxFileSizeMb: Number(process.env.MAX_FILE_SIZE_MB ?? 10),
 };

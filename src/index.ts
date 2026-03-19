@@ -32,12 +32,16 @@ app.use(
         return;
       }
 
-      if (env.frontendOrigins.includes(origin)) {
+      const normalized = origin.toLowerCase();
+      const explicitMatch = env.frontendOrigins.some((allowed) => allowed.toLowerCase() === normalized);
+      const isVercelPreview = normalized.endsWith('.vercel.app');
+
+      if (explicitMatch || isVercelPreview) {
         callback(null, true);
         return;
       }
 
-      callback(new Error(`CORS blocked for origin: ${origin}`));
+      callback(null, false);
     },
     credentials: true,
   })
