@@ -31,7 +31,7 @@ export const env = {
     new Set([
       'http://localhost:5173',
       'http://localhost:4173',
-      'https://traceguards.vercel.app',
+      'https://payback.cam',
       'https://paybacks.vercel.app',
       ...(process.env.FRONTEND_URL ?? '')
         .split(',')
