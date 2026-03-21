@@ -28,9 +28,14 @@ export interface ICase {
   incidentDate?: Date;
   amount: number;
   currency: string;
+  paymentMethod?: string;
   platform?: string;
   walletAddress?: string;
   txHash?: string;
+  institutionName?: string;
+  accountHolderName?: string;
+  accountIdentifier?: string;
+  transactionReference?: string;
   details: string;
   evidenceFiles: string[];
   status: CaseStatus;
@@ -71,9 +76,14 @@ const caseSchema = new Schema<ICase>(
     incidentDate: { type: Date },
     amount: { type: Number, required: true },
     currency: { type: String, default: 'USD' },
+    paymentMethod: { type: String },
     platform: { type: String },
     walletAddress: { type: String },
     txHash: { type: String },
+    institutionName: { type: String },
+    accountHolderName: { type: String },
+    accountIdentifier: { type: String },
+    transactionReference: { type: String },
     details: { type: String, required: true },
     evidenceFiles: { type: [String], default: [] },
     status: {

@@ -19,9 +19,14 @@ const writeCasePdf = async (report: {
   fraudType: string;
   amount: number;
   currency: string;
+  paymentMethod?: string;
   details: string;
   walletAddress?: string;
   txHash?: string;
+  institutionName?: string;
+  accountHolderName?: string;
+  accountIdentifier?: string;
+  transactionReference?: string;
 }): Promise<string> => {
   const reportsDir = path.resolve(process.cwd(), 'reports');
   if (!fs.existsSync(reportsDir)) fs.mkdirSync(reportsDir, { recursive: true });
@@ -37,8 +42,13 @@ const writeCasePdf = async (report: {
   doc.text(`Email: ${report.userEmail}`);
   doc.text(`Fraud Type: ${report.fraudType}`);
   doc.text(`Amount: ${report.amount} ${report.currency}`);
+  if (report.paymentMethod) doc.text(`Payment Method: ${report.paymentMethod}`);
   if (report.walletAddress) doc.text(`Wallet: ${report.walletAddress}`);
   if (report.txHash) doc.text(`Tx Hash: ${report.txHash}`);
+  if (report.institutionName) doc.text(`Institution: ${report.institutionName}`);
+  if (report.accountHolderName) doc.text(`Account Holder: ${report.accountHolderName}`);
+  if (report.accountIdentifier) doc.text(`Account Identifier: ${report.accountIdentifier}`);
+  if (report.transactionReference) doc.text(`Transaction Ref: ${report.transactionReference}`);
   doc.moveDown();
   doc.text('Incident Details:', { underline: true });
   doc.text(report.details);
@@ -82,9 +92,14 @@ export const submitCase = async (req: Request, res: Response): Promise<void> => 
     incidentDate,
     amount,
     currency,
+    paymentMethod,
     platform,
     walletAddress,
     txHash,
+    institutionName,
+    accountHolderName,
+    accountIdentifier,
+    transactionReference,
     details,
     permissionsGranted,
     authoritiesNotified,
@@ -122,10 +137,15 @@ export const submitCase = async (req: Request, res: Response): Promise<void> => 
     fraudType,
     incidentDate: incidentDate ? new Date(incidentDate) : undefined,
     amount: Number(amount),
-    currency: currency || 'USD',
+    currency: (currency || 'USD').toUpperCase(),
+    paymentMethod,
     platform,
     walletAddress,
     txHash,
+    institutionName,
+    accountHolderName,
+    accountIdentifier,
+    transactionReference,
     details,
     evidenceFiles: files.map((f) => {
       const relativePath = `/uploads/${path.basename(f.path)}`;
@@ -154,10 +174,15 @@ export const submitCase = async (req: Request, res: Response): Promise<void> => 
     userEmail,
     fraudType,
     amount: Number(amount),
-    currency: currency || 'USD',
+    currency: (currency || 'USD').toUpperCase(),
+    paymentMethod,
     details,
     walletAddress,
     txHash,
+    institutionName,
+    accountHolderName,
+    accountIdentifier,
+    transactionReference,
   });
 
   await sendEmail(

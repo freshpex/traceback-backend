@@ -22,6 +22,12 @@ caseRouter.post(
   body('fullName').isLength({ min: 2, max: 120 }),
   body('fraudType').isLength({ min: 2, max: 120 }),
   body('amount').isFloat({ gt: 0 }),
+  body('currency').optional().isLength({ min: 3, max: 3 }),
+  body('paymentMethod').optional().isLength({ min: 2, max: 80 }),
+  body('institutionName').optional().isLength({ min: 2, max: 120 }),
+  body('accountHolderName').optional().isLength({ min: 2, max: 120 }),
+  body('accountIdentifier').optional().isLength({ min: 2, max: 120 }),
+  body('transactionReference').optional().isLength({ min: 2, max: 180 }),
   body('details').isLength({ min: 20, max: 8000 }),
   body('permissionsGranted').equals('true'),
   submitCase
