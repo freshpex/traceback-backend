@@ -12,6 +12,22 @@ import { AuthRequest } from '../middleware/auth.js';
 
 const makeCaseId = (): string => `TG-${new Date().getFullYear()}-${uuidv4().slice(0, 8).toUpperCase()}`;
 
+const sendStatusUpdateEmail = async (payload: {
+  userEmail: string;
+  caseId: string;
+  status: CaseStatus;
+  note?: string;
+}): Promise<void> => {
+  await sendEmail(
+    payload.userEmail,
+    `Payback Case Update: ${payload.caseId}`,
+    buildTemplate(
+      'Case status updated',
+      `Your case <b>${payload.caseId}</b> is now <b>${payload.status}</b>. ${payload.note ? `Note: ${payload.note}.` : ''} All tracing actions remain permission-based and coordinated with authorities.`
+    )
+  );
+};
+
 const writeCasePdf = async (report: {
   caseId: string;
   fullName: string;
@@ -28,7 +44,7 @@ const writeCasePdf = async (report: {
   accountIdentifier?: string;
   transactionReference?: string;
 }): Promise<string> => {
-  const reportsDir = path.resolve(process.cwd(), 'reports');
+  const reportsDir = path.resolve(env.reportsDir);
   if (!fs.existsSync(reportsDir)) fs.mkdirSync(reportsDir, { recursive: true });
 
   const filePath = path.resolve(reportsDir, `${report.caseId}.pdf`);
@@ -168,31 +184,44 @@ export const submitCase = async (req: Request, res: Response): Promise<void> => 
       : [],
   });
 
-  const pdfPath = await writeCasePdf({
-    caseId,
-    fullName,
-    userEmail,
-    fraudType,
-    amount: Number(amount),
-    currency: (currency || 'USD').toUpperCase(),
-    paymentMethod,
-    details,
-    walletAddress,
-    txHash,
-    institutionName,
-    accountHolderName,
-    accountIdentifier,
-    transactionReference,
-  });
+  let generatedReportName: string | undefined;
 
-  await sendEmail(
-    userEmail,
-    `Payback Case Submitted: ${caseId}`,
-    buildTemplate(
-      'Your case has been submitted',
-      `Your case <b>${caseId}</b> has been securely recorded. We will coordinate only permission-based, legal tracing steps with relevant authorities. Report PDF generated: ${path.basename(pdfPath)}.`
-    )
-  );
+  try {
+    const pdfPath = await writeCasePdf({
+      caseId,
+      fullName,
+      userEmail,
+      fraudType,
+      amount: Number(amount),
+      currency: (currency || 'USD').toUpperCase(),
+      paymentMethod,
+      details,
+      walletAddress,
+      txHash,
+      institutionName,
+      accountHolderName,
+      accountIdentifier,
+      transactionReference,
+    });
+    generatedReportName = path.basename(pdfPath);
+  } catch (error) {
+    // eslint-disable-next-line no-console
+    console.error('[cases] report PDF generation failed', error);
+  }
+
+  try {
+    await sendEmail(
+      userEmail,
+      `Payback Case Submitted: ${caseId}`,
+      buildTemplate(
+        'Your case has been submitted',
+        `Your case <b>${caseId}</b> has been securely recorded. We will coordinate only permission-based, legal tracing steps with relevant authorities.${generatedReportName ? ` Report PDF generated: ${generatedReportName}.` : ''}`
+      )
+    );
+  } catch (error) {
+    // eslint-disable-next-line no-console
+    console.error('[cases] confirmation email failed', error);
+  }
 
   res.status(201).json({ message: 'Case submitted successfully', data: caseDoc });
 };
@@ -237,11 +266,30 @@ export const listCases = async (_req: Request, res: Response): Promise<void> => 
 export const updateCase = async (req: Request, res: Response): Promise<void> => {
   const { id } = req.params;
   const update = req.body as Partial<Record<string, unknown>>;
+
+  const existing = await CaseModel.findById(id);
+  if (!existing) {
+    res.status(404).json({ message: 'Case not found' });
+    return;
+  }
+
   const found = await CaseModel.findByIdAndUpdate(id, update, { new: true });
   if (!found) {
     res.status(404).json({ message: 'Case not found' });
     return;
   }
+
+  const incomingStatus = update.status as CaseStatus | undefined;
+  const statusChanged = Boolean(incomingStatus && incomingStatus !== existing.status);
+  if (statusChanged) {
+    await sendStatusUpdateEmail({
+      userEmail: found.userEmail,
+      caseId: found.caseId,
+      status: incomingStatus as CaseStatus,
+      note: typeof update.adminNotes === 'string' ? update.adminNotes : undefined,
+    });
+  }
+
   res.json({ message: 'Case updated', data: found });
 };
 
@@ -265,14 +313,12 @@ export const updateCaseStatus = async (req: Request, res: Response): Promise<voi
 
   await found.save();
 
-  await sendEmail(
-    found.userEmail,
-    `Payback Case Update: ${found.caseId}`,
-    buildTemplate(
-      'Case status updated',
-      `Your case <b>${found.caseId}</b> is now <b>${status}</b>. ${note ? `Note: ${note}.` : ''} All tracing actions remain permission-based and coordinated with authorities.`
-    )
-  );
+  await sendStatusUpdateEmail({
+    userEmail: found.userEmail,
+    caseId: found.caseId,
+    status,
+    note,
+  });
 
   res.json({ message: 'Status updated', data: found });
 };

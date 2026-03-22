@@ -35,5 +35,11 @@ services:
         sync: false
       - key: ETHERSCAN_API_KEY
         sync: false
+      - key: BACKEND_PUBLIC_URL
+        sync: false
+      - key: UPLOADS_DIR
+        value: /tmp/payback/uploads
+      - key: REPORTS_DIR
+        value: /tmp/payback/reports
       - key: MAX_FILE_SIZE_MB
         value: 10

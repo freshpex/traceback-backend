@@ -3,7 +3,7 @@ import path from 'node:path';
 import fs from 'node:fs';
 import { env } from '../config/env.js';
 
-const uploadDir = path.resolve(process.cwd(), 'uploads');
+const uploadDir = path.resolve(env.uploadsDir);
 if (!fs.existsSync(uploadDir)) fs.mkdirSync(uploadDir, { recursive: true });
 
 const storage = multer.diskStorage({

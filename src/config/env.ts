@@ -1,4 +1,5 @@
 import dotenv from 'dotenv';
+import path from 'node:path';
 
 dotenv.config();
 
@@ -27,6 +28,8 @@ export const env = {
   etherscanApiKey: process.env.ETHERSCAN_API_KEY,
   backendPublicUrl: (process.env.BACKEND_PUBLIC_URL ?? '').trim().replace(/\/+$/, ''),
   frontendUrl: process.env.FRONTEND_URL ?? 'http://localhost:5173',
+  uploadsDir: process.env.UPLOADS_DIR ?? path.resolve(process.cwd(), 'uploads'),
+  reportsDir: process.env.REPORTS_DIR ?? path.resolve(process.cwd(), 'reports'),
   frontendOrigins: Array.from(
     new Set([
       'http://localhost:5173',
